@@ -74,10 +74,64 @@ index 3668101..17329b3 100644
              stage.close();
              super.onDestroy();
 diff --git a/app/src/main/java/app/bloom/walls/ClockArt.java b/app/src/main/java/app/bloom/walls/ClockArt.java
-index cded97a..7d37e73 100644
+index cded97a..2a55627 100644
 --- a/app/src/main/java/app/bloom/walls/ClockArt.java
 +++ b/app/src/main/java/app/bloom/walls/ClockArt.java
-@@ -166,7 +166,7 @@ final class ClockArt {
+@@ -50,13 +50,13 @@ final class ClockArt {
+     static final ThreadLocal<Boolean> widest = new ThreadLocal<>();
+ 
+     static String[] time(Context c, Look l, TimeZone z) {
+-        if (widest.get() != null) return new String[]{digits(l.layout > 0 || l.hours == 2 ? "08" : "10", l.digits), digits("48", l.digits)};
++        if (widest.get() != null) return new String[]{digits((l.layout > 0 && !(l.layout == 2 && l.font.equals("clockdigits"))) || l.hours == 2 ? "08" : "10", l.digits), digits("48", l.digits)};
+         Calendar k = Calendar.getInstance(z == null ? TimeZone.getDefault() : z);
+         k.setTimeInMillis(now());
+         boolean h24 = l.hours == 2 || l.hours == 0 && DateFormat.is24HourFormat(c);
+         int hr = k.get(Calendar.HOUR_OF_DAY);
+         if (!h24) { hr %= 12; if (hr == 0) hr = 12; }
+-        String a = h24 || l.layout > 0 ? String.format(Locale.US, "%02d", hr) : String.valueOf(hr), b = String.format(Locale.US, "%02d", k.get(Calendar.MINUTE));
++        String a = h24 || (l.layout > 0 && !(l.layout == 2 && l.font.equals("clockdigits"))) ? String.format(Locale.US, "%02d", hr) : String.valueOf(hr), b = String.format(Locale.US, "%02d", k.get(Calendar.MINUTE));
+         return new String[]{digits(a, l.digits), digits(b, l.digits)};
+     }
+ 
+@@ -98,13 +98,15 @@ final class ClockArt {
+ 
+     /** Two paths, hours (with any colon) and minutes, centred on the origin, for a screen w pixels wide. */
+     private static Path[] shapes(ClockArt o, Context c, Look l, float w, Paint p) {
++        // The glass font always keeps its two dots.
++        int layout = l.layout == 2 && l.font.equals("clockdigits") ? 0 : l.layout;
+         String[] t = time(c, l, null);
+         p.setTypeface(Fonts.face(c, l.font, l.weight));
+         p.setTextSize(200);
+         p.setLetterSpacing(l.spacing);
+         // Sized by a fixed pattern, so the clock does not breathe as the digits change.
+-        boolean two = l.layout == 1 || l.layout == 3;
+-        float ref = p.measureText(digits(two ? "00" : l.layout == 2 ? "0000" : "00:00", l.digits)) + (l.layout == 2 ? 14 : 0);
++        boolean two = layout == 1 || layout == 3;
++        float ref = p.measureText(digits(two ? "00" : layout == 2 ? "0000" : "00:00", l.digits)) + (layout == 2 ? 14 : 0);
+         p.setTextSize(200 * l.size * w * (two ? .78f : 1) / ref);
+         Path a = new Path(), b = new Path();
+         RectF r = new RectF();
+@@ -114,15 +116,15 @@ final class ClockArt {
+         full.computeBounds(r, true);
+         float dh = r.height(), mid = r.centerY();
+         if (two) {
+-            float gap = dh * .12f, dx = l.layout == 3 ? p.measureText(zero) * .42f : 0;
++            float gap = dh * .12f, dx = layout == 3 ? p.measureText(zero) * .42f : 0;
+             p.setTextAlign(Paint.Align.CENTER);
+             p.getTextPath(t[0], 0, t[0].length(), -dx, -mid - (dh + gap) / 2, a);
+             p.getTextPath(t[1], 0, t[1].length(), dx, -mid + (dh + gap) / 2, b);
+             p.setTextAlign(Paint.Align.LEFT);
+         } else {
+-            String s = l.layout == 2 ? t[0] : t[0] + ":";
+-            float gap = l.layout == 2 ? p.getTextSize() * .07f : 0, wa = p.measureText(s), wb = p.measureText(t[1]), x = -(wa + gap + wb) / 2;
+-            if (l.layout == 2) p.getTextPath(s, 0, s.length(), x, -mid, a);
++            String s = layout == 2 ? t[0] : t[0] + ":";
++            float gap = layout == 2 ? p.getTextSize() * .07f : 0, wa = p.measureText(s), wb = p.measureText(t[1]), x = -(wa + gap + wb) / 2;
++            if (layout == 2) p.getTextPath(s, 0, s.length(), x, -mid, a);
+             else {
+                 p.getTextPath(t[0], 0, t[0].length(), x, -mid, a);
+                 // The colon is lifted to the middle of the digits; most fonts leave it sitting low.
+@@ -166,7 +168,7 @@ final class ClockArt {
  
          // Small lines of text around it.
          Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -86,7 +140,7 @@ index cded97a..7d37e73 100644
          float ts = W * (l.line == 1 ? .088f : l.line == 2 ? .066f : l.place == 0 ? .052f : .056f);
          q.setTextSize(ts);
          if (l.line == 1) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.6f, W * .0024f)); q.setLetterSpacing(.05f); }
-@@ -198,7 +198,8 @@ final class ClockArt {
+@@ -198,7 +200,8 @@ final class ClockArt {
          byte[] out = new byte[o.w * o.h * 4], one = new byte[g.getRowBytes() * o.h];
          boolean hf = l.depth == 1 || l.depth == 3, mf = l.depth == 1 || l.depth == 2;
          // Fonts that come in one weight are thickened by hand.
@@ -118,7 +172,7 @@ index 9fcf1c0..12cf60b 100644
      private static final HashMap<String, Typeface> cache = new HashMap<>();
  
 diff --git a/app/src/main/java/app/bloom/walls/Look.java b/app/src/main/java/app/bloom/walls/Look.java
-index 9cfb3bd..a59b08a 100644
+index 9cfb3bd..a5b79a6 100644
 --- a/app/src/main/java/app/bloom/walls/Look.java
 +++ b/app/src/main/java/app/bloom/walls/Look.java
 @@ -16,7 +16,7 @@ final class Look implements Cloneable {
@@ -126,7 +180,7 @@ index 9cfb3bd..a59b08a 100644
      int material = 1;
      int c1 = 0xFFFFFFFF, c2 = 0xFFFFFFFF;
 -    float angle = 90, alpha = 1;
-+    float angle = 90, alpha = 1, frost = .15f, tinge = .3f;
++    float angle = 90, alpha = 1, frost = .05f, tinge = 0;
      float x = .5f, y = .2f, size = .8f, stretch = 1, spacing = 0;
      /** 0 one line, 1 stacked, 2 no colon, 3 staggered. */
      int layout = 0;
@@ -144,7 +198,7 @@ index 9cfb3bd..a59b08a 100644
              for (int i = 0; i < 3; i++) l.pack[i] = p == null ? l.id : p.getString(i);
              l.font = o.optString("font", l.font); l.weight = o.optInt("weight", l.weight); l.material = o.optInt("material", l.material);
 -            l.c1 = o.optInt("c1", l.c1); l.c2 = o.optInt("c2", l.c1); l.angle = f(o, "angle", l.angle); l.alpha = f(o, "alpha", 1);
-+            l.c1 = o.optInt("c1", l.c1); l.c2 = o.optInt("c2", l.c1); l.angle = f(o, "angle", l.angle); l.alpha = f(o, "alpha", 1); l.frost = f(o, "frost", .15f); l.tinge = f(o, "tinge", .3f);
++            l.c1 = o.optInt("c1", l.c1); l.c2 = o.optInt("c2", l.c1); l.angle = f(o, "angle", l.angle); l.alpha = f(o, "alpha", 1); l.frost = f(o, "frost", .05f); l.tinge = f(o, "tinge", 0);
              l.x = f(o, "x", l.x); l.y = f(o, "y", l.y); l.size = f(o, "size", l.size); l.stretch = f(o, "stretch", 1); l.spacing = f(o, "spacing", 0);
              l.layout = o.optInt("layout"); l.depth = o.optInt("depth"); l.hours = o.optInt("hours"); l.digits = o.optInt("digits"); l.shadow = o.optBoolean("shadow", true);
              l.above = o.optInt("above", 1); l.below = o.optInt("below"); l.text = o.optString("text"); l.city = o.optString("city");
@@ -170,7 +224,7 @@ index f452657..020cb48 100644
          soft.execute(() -> {
              Look l = base;
 diff --git a/app/src/main/java/app/bloom/walls/Painter.java b/app/src/main/java/app/bloom/walls/Painter.java
-index 55a0b46..62885d5 100644
+index 55a0b46..c6e20fb 100644
 --- a/app/src/main/java/app/bloom/walls/Painter.java
 +++ b/app/src/main/java/app/bloom/walls/Painter.java
 @@ -43,7 +43,7 @@ final class Painter {
@@ -182,23 +236,26 @@ index 55a0b46..62885d5 100644
              + "uniform int uMat,uTone,uFx,uClock,uBack;\n"
              + "float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\n"
              + "vec2 img(vec2 p){ return .5+(p-.5)*uFit/uZoom; }\n"
-@@ -77,9 +77,12 @@ final class Painter {
+@@ -77,9 +77,15 @@ final class Painter {
              + " vec2 e=vec2(.0022,.0022*uAsp)/uCr.zw; float hx=clk(c+vec2(e.x,0.)).b-clk(c-vec2(e.x,0.)).b, hy=clk(c+vec2(0.,e.y)).b-clk(c-vec2(0.,e.y)).b;\n"
              + " vec2 n=vec2(hx,hy)*3.2; float ln=length(n); vec2 L=normalize(vec2(-.55,-.85)+uTilt*14.); float lit=dot(-n/(ln+.0001),-L);\n"
              + " float rim=smoothstep(.12,.75,ln);\n"
 -            + " if(uMat==1){ vec2 k=n*.045*vec2(1.,uAsp)*uFit; vec3 r=vec3(back(q+k*.82).r,back(q+k).g,back(q+k*1.18).b); vec3 s=soft(q+k); r=mix(r,s,.42);\n"
 -            + "  r=r*.86+.16; r=mix(r,tint*(.45+.75*dot(r,vec3(.333))),.34); float hi=rim*(max(-lit,0.)*1.05+max(lit,0.)*.42+.16); r+=hi*vec3(1.,.99,.97);\n"
 -            + "  r+=.10*smoothstep(.6,-1.,g.y); return vec4(min(r,1.),cov*mix(1.,a,.6)); }\n"
-+            + " if(uMat==1){ vec2 w=vec2(.006,.006*uAsp)/uCr.zw; vec2 bn=vec2(clk(c+vec2(w.x,0.)).b-clk(c-vec2(w.x,0.)).b, clk(c+vec2(0.,w.y)).b-clk(c-vec2(0.,w.y)).b);\n"
-+            + "  float edge=1.-smoothstep(.52,.97,t.b); float bl=length(bn); float side=dot(-bn/(bl+.0001),-L); vec2 k=bn*.11*edge*vec2(1.,uAsp)*uFit;\n"
-+            + "  vec3 r=vec3(back(q+k*.85).r,back(q+k).g,back(q+k*1.15).b); r=mix(r,soft(q+k),uFrost);\n"
-+            + "  r=r*(1.06-.14*uFrost)+.03+.14*uFrost; r=mix(r,tint*(.45+.75*dot(r,vec3(.333))),uTinge);\n"
-+            + "  r*=1.-.28*edge*max(side,0.); r+=edge*edge*(.55*max(-side,0.)+.18*max(side,0.)); r+=rim*(.45*max(-lit,0.)+.2);\n"
++            + " if(uMat==1){ vec2 w=vec2(.005,.005*uAsp)/uCr.zw; vec2 bn=vec2(clk(c+vec2(w.x,0.)).b-clk(c-vec2(w.x,0.)).b, clk(c+vec2(0.,w.y)).b-clk(c-vec2(0.,w.y)).b);\n"
++            + "  vec2 ww=w*3.2; vec2 wn=vec2(clk(c+vec2(ww.x,0.)).b-clk(c-vec2(ww.x,0.)).b, clk(c+vec2(0.,ww.y)).b-clk(c-vec2(0.,ww.y)).b);\n"
++            + "  float edge=1.-smoothstep(.55,.98,t.b); float side=dot(-bn/(length(bn)+.0001),-L); vec2 k=(bn*.16*edge+wn*.24)*vec2(1.,uAsp)*uFit;\n"
++            + "  vec3 r=vec3(back(q+k*.9).r,back(q+k).g,back(q+k*1.1).b); r=mix(r,soft(q+k),uFrost);\n"
++            + "  float lum=dot(r,vec3(.299,.587,.114)); r=mix(vec3(lum),r,1.3)*1.12+vec3(.025)+.12*uFrost; r=mix(r,tint*(.45+.75*lum),uTinge);\n"
++            + "  r+=.16*smoothstep(.02,.45,wn.x)-.14*smoothstep(.02,.45,-wn.x);\n"
++            + "  r*=1.-.42*edge*edge*max(side,0.); float line=smoothstep(.55,.95,1.-abs(t.b-.6)*2.6)*smoothstep(.10,.5,length(bn));\n"
++            + "  r+=line*(.55*max(-side,0.)+.22*max(side,0.)+.06)+edge*edge*.10;\n"
 +            + "  return vec4(clamp(r,0.,1.),cov*mix(1.,a,.6)); }\n"
              + " if(uMat==2){ vec3 r=soft(q)*.75+.10; r=mix(r,tint,.42); r+=rim*.30*(1.-.4*lit); r+=(hash(p*900.)-.5)*.05; return vec4(r,cov*(.55+.45*a)); }\n"
              + " if(uMat==3){ float ring=1.-smoothstep(.10,.34,abs(t.b-.52)); ring*=ring; float gl=t.b*(1.-cov*.55); vec3 r=mix(tint,vec3(1.),ring*.75); return vec4(r,clamp(ring+gl*.55,0.,1.)*a); }\n"
              + " if(uMat==4){ float ring=1.-smoothstep(.10,.24,abs(t.b-.56)); return vec4(tint,ring*a); }\n"
-@@ -235,7 +238,7 @@ final class Painter {
+@@ -235,7 +241,7 @@ final class Painter {
          f("uDolly", dolly); f("uDark", p[DARK]); f("uBlur", p[BLUR]); f("uReveal", reveal); f("uTime", time); f("uOnly", l.aod == 1 ? 1 : 0);
          f("uShade", l.shadow ? 1 : 0); f("uAng", (float) Math.toRadians(l.angle)); f("uAlpha", l.alpha);
          boolean rest = l.ob >= 0 && !l.pack[Look.HOME].equals(t.id);
