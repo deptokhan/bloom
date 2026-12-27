@@ -1,0 +1,339 @@
+diff --git a/app/src/main/assets/fonts/clockdigits.ttf b/app/src/main/assets/fonts/clockdigits.ttf
+new file mode 100644
+index 0000000000000000000000000000000000000000..150aa52a16239c60817fd3b406e6631db080e23e
+GIT binary patch
+literal 2068
+zcmahKOKcleaNb*cKlXap>-FwB_WHZ=Cs7iovAq!?v{hR*(4r!>d=6BA8$wdmp}(|B
+zQIRT9Rj3gv0wGWioO(gx00*jyx(6!JOC_XAP`FfF5R?d&1L_5-HuHAvG_5E+zj-?|
+z@4flGnK2Lm2*DZPAotw9>cozxw<`dog51|;7n?^whWC)ZjC6gzb?S|yt7rcLpdvu<
+zz`|Vf^|94GmvHZM1a|=$+;x&d{1=45g~g?1X^mv?{<}zzw+_!Xr5WL4r2jxVx!7Dj
+z0#P`PG|GeAo6W_!Z$DeR1t7GLZXG#%d<i~<Wu$*XdJ34W2>Clle|%M)z6Tt42RZQD
+zOF^`;_l+ZRjka;+fHE!)yhHDHze8jM;`qDfN%HsnRrWYCyoI;e=->2r*~-E9<b4Q2
+z-~sEg7_)PIY{7xVI86CA(7Q0PzUd=5&oY2pXxl9)A><HJJ=(_a073@A@bCk8&bN_S
+z8%Nui#yHxBl5h=p^i;Qt)Ofesy}7~P37CO<q)zsc56Ml^p}Xk{{SwbnPbQ0;23Y`o
+z!ZZyn&ht*8RBC8-*R={fGR)e9i)86gvTT~=q`yWLC8{Y3ZKtZ)j+w2d@JrV4%iG!e
+z*E6=Ap;K9#y+a8#eStbcsG+9S45v}kgz`zfe14=9pzZt5iX#0e!Q;ssp1g!7PkFW&
+zMw~ZzUU+o&8T~IWpv=14sJoNy|IY@VnWl|Kz2u;ChU?ZQOr{BaMyBhw3Kc>qB^;#z
+z%JCd01aOKXCvpLv<Acbh9Bz|y9}s^~f)vFW;AoJt$x{yRvV%+#A)0R3T$q<tRgS3f
+z0&SNw%e);5X_BZ4qAChew&GNAKKLq<m<&#GF+orzQ5PkJZLObu1Yu+-B4snee%mgl
+zo(cpsd7G@Lkqg$Kfw5&3dIe)U!d`*%yvC>QdA%Nkva$Z!7#^XlJLL<rTGGysI)yPc
+z5@8-lIm56NIjqs(izjHi^Mh8fJHO_K#)i&@6isnuEi|1jW>ci9YD$C>X+xf=5bI}w
+z;blStvq9%-XR?lCpLCw5dw1=^l;~DgL~*4;7CN7>48k;muhI4~cGqwO|IvDx%3kep
+z_B*5RoTgIV$XDWniNc5)k)x`t2${HH#$z#)2(<0~t!m|b=Xa|RuU5{5l$cVNHED}o
+z%%zAukjt8A{Q&B}iuzMfK?^J|A^WNGP`z+oz4XduHJHeT#2{~J>AX=)B#K6EN|cpk
+zBod)*K2j^?cW3Idg39k&Mbj(|kn`@#TRMMQdgtn}u9Drlg}!4ah0CZr&3solL816W
+zy?n)Vo!rb#I+;}|Du=irrd~`@V?sodblsF!XuJNxGds&;Gn=!eC-b_Q(9BIcYxVuF
+zw6<aYFi`S0o>xQQqIACw1ndD1%3%^40mhg0fnH`{;c$hGO`$lNOJ(xaa=Dt%q;jK0
+zB^*{5q!kr=1e!2%F<S}-N1Ypk!^49&oY7#gl)X4o7t-n5mT6kI)9KDvlbx<%Sq32~
+z`=NLbd3O0-Nho{e-Dr3X>fibkhS-@d(o{|q0zx91Di}pGEX!ehb=tNn1D&^@*uPcg
+zmAaFe86KCFN}fa$B}0hEI#={WLMK}d)9;Eu!yalu7%V?7exYC-Fh+fRldNg-2B21-
+z?DP=~FpdC5m-T9v$zgA0I0XSI?BW3l`6kwdk5f>fvK{|65A8TOe{kve-nsb`t>!V<
+y4lOtgvv3G@z(JTtSc2oQ7v>N@fqP9jhBE(q$hfUz&o@w?1qsaSB<8fua_b*_P95?9
+
+literal 0
+HcmV?d00001
+
+diff --git a/app/src/main/java/app/bloom/walls/BloomWallpaper.java b/app/src/main/java/app/bloom/walls/BloomWallpaper.java
+index 3668101..17329b3 100644
+--- a/app/src/main/java/app/bloom/walls/BloomWallpaper.java
++++ b/app/src/main/java/app/bloom/walls/BloomWallpaper.java
+@@ -47,6 +47,18 @@ public class BloomWallpaper extends WallpaperService {
+         private WallpaperColors colors;
+         private final Handler h = new Handler(Looper.getMainLooper());
+ 
++        // USER_PRESENT can arrive late, so watch the lock state while the lit screen is locked.
++        private int tries;
++        private final Runnable watch = new Runnable() {
++            @Override public void run() {
++                if (!pm.isInteractive() || tries++ > 600) return;
++                if (!km.isKeyguardLocked()) stage.scene(Look.HOME, !AodActivity.handed());
++                else h.postDelayed(this, 50);
++            }
++        };
++
++        private void watchUnlock() { h.removeCallbacks(watch); tries = 0; if (!isPreview()) h.post(watch); }
++
+         private final BroadcastReceiver rx = new BroadcastReceiver() {
+             @Override public void onReceive(Context c, Intent i) {
+                 String a = String.valueOf(i.getAction());
+@@ -54,7 +66,7 @@ public class BloomWallpaper extends WallpaperService {
+                     // The next time the screen lights, the scene opens up from the dark one.
+                     case Intent.ACTION_SCREEN_OFF: stage.scene(AodService.willShow(c) ? Look.AOD : Look.LOCK, false); stage.paint(); break;
+                     case Intent.ACTION_USER_PRESENT: stage.scene(Look.HOME, !AodActivity.handed()); break;
+-                    case Intent.ACTION_SCREEN_ON: settle(true); break;
++                    case Intent.ACTION_SCREEN_ON: settle(true); watchUnlock(); break;
+                     case PowerManager.ACTION_POWER_SAVE_MODE_CHANGED: saver(); break;
+                     default: stage.refresh();
+                 }
+@@ -124,6 +136,7 @@ public class BloomWallpaper extends WallpaperService {
+ 
+         @Override public void onDestroy() {
+             all.remove(this);
++            h.removeCallbacks(watch);
+             if (registered) { registered = false; unregisterReceiver(rx); }
+             stage.close();
+             super.onDestroy();
+diff --git a/app/src/main/java/app/bloom/walls/ClockArt.java b/app/src/main/java/app/bloom/walls/ClockArt.java
+index cded97a..7d37e73 100644
+--- a/app/src/main/java/app/bloom/walls/ClockArt.java
++++ b/app/src/main/java/app/bloom/walls/ClockArt.java
+@@ -166,7 +166,7 @@ final class ClockArt {
+ 
+         // Small lines of text around it.
+         Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+-        q.setTypeface(Fonts.face(c, l.line == 2 ? l.font : l.line == 1 ? "bebas" : Fonts.get(l.font).variable() && !l.font.equals("unbounded") ? l.font : "outfit", l.line == 2 ? l.weight : 600));
++        q.setTypeface(Fonts.face(c, l.line == 2 && !l.font.equals("clockdigits") ? l.font : l.line == 1 ? "bebas" : Fonts.get(l.font).variable() && !l.font.equals("unbounded") ? l.font : "outfit", l.line == 2 ? l.weight : 600));
+         float ts = W * (l.line == 1 ? .088f : l.line == 2 ? .066f : l.place == 0 ? .052f : .056f);
+         q.setTextSize(ts);
+         if (l.line == 1) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.6f, W * .0024f)); q.setLetterSpacing(.05f); }
+@@ -198,7 +198,8 @@ final class ClockArt {
+         byte[] out = new byte[o.w * o.h * 4], one = new byte[g.getRowBytes() * o.h];
+         boolean hf = l.depth == 1 || l.depth == 3, mf = l.depth == 1 || l.depth == 2;
+         // Fonts that come in one weight are thickened by hand.
+-        if (!Fonts.get(l.font).variable() && l.weight > 420) { p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeWidth((l.weight - 400) / 500f * W * .020f * Math.min(1.4f, l.size)); }
++        if (l.material == 1) p.setPathEffect(new android.graphics.CornerPathEffect(W * .008f));
++        if (!l.font.equals("clockdigits") && !Fonts.get(l.font).variable() && l.weight > 420) { p.setStyle(Paint.Style.FILL_AND_STROKE); p.setStrokeJoin(Paint.Join.ROUND); p.setStrokeWidth((l.weight - 400) / 500f * W * .020f * Math.min(1.4f, l.size)); }
+         else p.setStyle(Paint.Style.FILL);
+         if (!hf) v.drawPath(s[0], p);
+         if (!mf) v.drawPath(s[1], p);
+diff --git a/app/src/main/java/app/bloom/walls/Fonts.java b/app/src/main/java/app/bloom/walls/Fonts.java
+index 9fcf1c0..12cf60b 100644
+--- a/app/src/main/java/app/bloom/walls/Fonts.java
++++ b/app/src/main/java/app/bloom/walls/Fonts.java
+@@ -14,14 +14,14 @@ final class Fonts {
+     }
+ 
+     static final F[] ALL = {
+-            new F("outfit", "Outfit", 100, 900), new F("inter", "Inter", 100, 900), new F("bricolage", "Bricolage", 200, 800), new F("unbounded", "Unbounded", 200, 900),
++            new F("clockdigits", "Clock Glass", 0, 0), new F("outfit", "Outfit", 100, 900), new F("inter", "Inter", 100, 900), new F("bricolage", "Bricolage", 200, 800), new F("unbounded", "Unbounded", 200, 900),
+             new F("shoulders", "Shoulders", 100, 900), new F("bebas", "Bebas", 0, 0), new F("anton", "Anton", 0, 0), new F("sixcaps", "Six Caps", 0, 0),
+             new F("playfair", "Playfair", 400, 900), new F("bodoni", "Bodoni", 400, 900), new F("rozha", "Rozha", 0, 0), new F("fredoka", "Fredoka", 300, 700),
+             new F("orbitron", "Orbitron", 400, 900), new F("oxanium", "Oxanium", 200, 800), new F("zendots", "Zen Dots", 0, 0), new F("audiowide", "Audiowide", 0, 0),
+             new F("righteous", "Righteous", 0, 0), new F("bungee", "Bungee", 0, 0), new F("monoton", "Monoton", 0, 0), new F("glitch", "Glitch", 0, 0),
+             new F("climate", "Climate", 0, 0), new F("mono", "Major Mono", 0, 0), new F("pacifico", "Pacifico", 0, 0)};
+ 
+-    static F get(String id) { for (F f : ALL) if (f.id.equals(id)) return f; return ALL[0]; }
++    static F get(String id) { for (F f : ALL) if (f.id.equals(id)) return f; return ALL[1]; }
+ 
+     private static final HashMap<String, Typeface> cache = new HashMap<>();
+ 
+diff --git a/app/src/main/java/app/bloom/walls/Look.java b/app/src/main/java/app/bloom/walls/Look.java
+index 9cfb3bd..a59b08a 100644
+--- a/app/src/main/java/app/bloom/walls/Look.java
++++ b/app/src/main/java/app/bloom/walls/Look.java
+@@ -16,7 +16,7 @@ final class Look implements Cloneable {
+     int weight = 600;
+     int material = 1;
+     int c1 = 0xFFFFFFFF, c2 = 0xFFFFFFFF;
+-    float angle = 90, alpha = 1;
++    float angle = 90, alpha = 1, frost = .15f, tinge = .3f;
+     float x = .5f, y = .2f, size = .8f, stretch = 1, spacing = 0;
+     /** 0 one line, 1 stacked, 2 no colon, 3 staggered. */
+     int layout = 0;
+@@ -69,7 +69,7 @@ final class Look implements Cloneable {
+     String json() {
+         try {
+             return new JSONObject().put("id", id).put("name", name).put("pack", new JSONArray().put(pack[0]).put(pack[1]).put(pack[2]))
+-                    .put("font", font).put("weight", weight).put("material", material).put("c1", c1).put("c2", c2).put("angle", angle).put("alpha", alpha)
++                    .put("font", font).put("weight", weight).put("material", material).put("c1", c1).put("c2", c2).put("angle", angle).put("alpha", alpha).put("frost", frost).put("tinge", tinge)
+                     .put("x", x).put("y", y).put("size", size).put("stretch", stretch).put("spacing", spacing).put("layout", layout).put("depth", depth)
+                     .put("hours", hours).put("digits", digits).put("shadow", shadow).put("above", above).put("below", below).put("text", text).put("city", city)
+                     .put("tilt", tilt).put("fx", fx).put("live", live).put("tone", tone).put("blur", blur).put("home", home).put("aod", aod)
+@@ -85,7 +85,7 @@ final class Look implements Cloneable {
+             JSONArray p = o.optJSONArray("pack");
+             for (int i = 0; i < 3; i++) l.pack[i] = p == null ? l.id : p.getString(i);
+             l.font = o.optString("font", l.font); l.weight = o.optInt("weight", l.weight); l.material = o.optInt("material", l.material);
+-            l.c1 = o.optInt("c1", l.c1); l.c2 = o.optInt("c2", l.c1); l.angle = f(o, "angle", l.angle); l.alpha = f(o, "alpha", 1);
++            l.c1 = o.optInt("c1", l.c1); l.c2 = o.optInt("c2", l.c1); l.angle = f(o, "angle", l.angle); l.alpha = f(o, "alpha", 1); l.frost = f(o, "frost", .15f); l.tinge = f(o, "tinge", .3f);
+             l.x = f(o, "x", l.x); l.y = f(o, "y", l.y); l.size = f(o, "size", l.size); l.stretch = f(o, "stretch", 1); l.spacing = f(o, "spacing", 0);
+             l.layout = o.optInt("layout"); l.depth = o.optInt("depth"); l.hours = o.optInt("hours"); l.digits = o.optInt("digits"); l.shadow = o.optBoolean("shadow", true);
+             l.above = o.optInt("above", 1); l.below = o.optInt("below"); l.text = o.optString("text"); l.city = o.optString("city");
+@@ -108,6 +108,6 @@ final class Look implements Cloneable {
+     /** True when the clock picture itself has to be drawn again for this change. */
+     boolean sameArt(Look o) {
+         return o != null && font.equals(o.font) && weight == o.weight && size == o.size && stretch == o.stretch && spacing == o.spacing && layout == o.layout
+-                && x == o.x && y == o.y && depth == o.depth && hours == o.hours && digits == o.digits && above == o.above && below == o.below && text.equals(o.text) && city.equals(o.city) && rot == o.rot && place == o.place && line == o.line;
++                && frost == o.frost && tinge == o.tinge && x == o.x && y == o.y && depth == o.depth && hours == o.hours && digits == o.digits && above == o.above && below == o.below && text.equals(o.text) && city.equals(o.city) && rot == o.rot && place == o.place && line == o.line;
+     }
+ }
+diff --git a/app/src/main/java/app/bloom/walls/Maker.java b/app/src/main/java/app/bloom/walls/Maker.java
+index f452657..020cb48 100644
+--- a/app/src/main/java/app/bloom/walls/Maker.java
++++ b/app/src/main/java/app/bloom/walls/Maker.java
+@@ -339,7 +339,7 @@ public class Maker extends Activity {
+     /** A photo is ready. The clock is arranged so that it suits every photo chosen so far. */
+     private void arrived(int scene, String id) {
+         if (count == 3) k.pack[scene] = id; else k.pack = new String[]{id, id, id};
+-        boolean style = !styled, fit = !moved;
++        boolean ai = Photo.opt(this, "ai"), style = ai && !styled, fit = ai && !moved;
+         Look base = k.copy();
+         soft.execute(() -> {
+             Look l = base;
+diff --git a/app/src/main/java/app/bloom/walls/Painter.java b/app/src/main/java/app/bloom/walls/Painter.java
+index 55a0b46..62885d5 100644
+--- a/app/src/main/java/app/bloom/walls/Painter.java
++++ b/app/src/main/java/app/bloom/walls/Painter.java
+@@ -43,7 +43,7 @@ final class Painter {
+             + "varying vec2 uv;\n"
+             + "uniform sampler2D uP,uB,uM,uD,uC,uS,uG;\n"
+             + "uniform vec2 uFit,uTilt,uCc; uniform vec4 uCr,uC1,uC2,uB1,uB2,uLoc,uAc; uniform vec2 uOrg;\n"
+-            + "uniform float uAsp,uZoom,uDolly,uDark,uBlur,uAng,uAlpha,uReveal,uTime,uOnly,uShade,uGlow,uFade,uCut,uMove,uAmt;\n"
++            + "uniform float uAsp,uZoom,uDolly,uDark,uBlur,uAng,uAlpha,uReveal,uTime,uOnly,uShade,uGlow,uFade,uCut,uMove,uAmt,uFrost,uTinge;\n"
+             + "uniform int uMat,uTone,uFx,uClock,uBack;\n"
+             + "float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\n"
+             + "vec2 img(vec2 p){ return .5+(p-.5)*uFit/uZoom; }\n"
+@@ -77,9 +77,12 @@ final class Painter {
+             + " vec2 e=vec2(.0022,.0022*uAsp)/uCr.zw; float hx=clk(c+vec2(e.x,0.)).b-clk(c-vec2(e.x,0.)).b, hy=clk(c+vec2(0.,e.y)).b-clk(c-vec2(0.,e.y)).b;\n"
+             + " vec2 n=vec2(hx,hy)*3.2; float ln=length(n); vec2 L=normalize(vec2(-.55,-.85)+uTilt*14.); float lit=dot(-n/(ln+.0001),-L);\n"
+             + " float rim=smoothstep(.12,.75,ln);\n"
+-            + " if(uMat==1){ vec2 k=n*.045*vec2(1.,uAsp)*uFit; vec3 r=vec3(back(q+k*.82).r,back(q+k).g,back(q+k*1.18).b); vec3 s=soft(q+k); r=mix(r,s,.42);\n"
+-            + "  r=r*.86+.16; r=mix(r,tint*(.45+.75*dot(r,vec3(.333))),.34); float hi=rim*(max(-lit,0.)*1.05+max(lit,0.)*.42+.16); r+=hi*vec3(1.,.99,.97);\n"
+-            + "  r+=.10*smoothstep(.6,-1.,g.y); return vec4(min(r,1.),cov*mix(1.,a,.6)); }\n"
++            + " if(uMat==1){ vec2 w=vec2(.006,.006*uAsp)/uCr.zw; vec2 bn=vec2(clk(c+vec2(w.x,0.)).b-clk(c-vec2(w.x,0.)).b, clk(c+vec2(0.,w.y)).b-clk(c-vec2(0.,w.y)).b);\n"
++            + "  float edge=1.-smoothstep(.52,.97,t.b); float bl=length(bn); float side=dot(-bn/(bl+.0001),-L); vec2 k=bn*.11*edge*vec2(1.,uAsp)*uFit;\n"
++            + "  vec3 r=vec3(back(q+k*.85).r,back(q+k).g,back(q+k*1.15).b); r=mix(r,soft(q+k),uFrost);\n"
++            + "  r=r*(1.06-.14*uFrost)+.03+.14*uFrost; r=mix(r,tint*(.45+.75*dot(r,vec3(.333))),uTinge);\n"
++            + "  r*=1.-.28*edge*max(side,0.); r+=edge*edge*(.55*max(-side,0.)+.18*max(side,0.)); r+=rim*(.45*max(-lit,0.)+.2);\n"
++            + "  return vec4(clamp(r,0.,1.),cov*mix(1.,a,.6)); }\n"
+             + " if(uMat==2){ vec3 r=soft(q)*.75+.10; r=mix(r,tint,.42); r+=rim*.30*(1.-.4*lit); r+=(hash(p*900.)-.5)*.05; return vec4(r,cov*(.55+.45*a)); }\n"
+             + " if(uMat==3){ float ring=1.-smoothstep(.10,.34,abs(t.b-.52)); ring*=ring; float gl=t.b*(1.-cov*.55); vec3 r=mix(tint,vec3(1.),ring*.75); return vec4(r,clamp(ring+gl*.55,0.,1.)*a); }\n"
+             + " if(uMat==4){ float ring=1.-smoothstep(.10,.24,abs(t.b-.56)); return vec4(tint,ring*a); }\n"
+@@ -235,7 +238,7 @@ final class Painter {
+         f("uDolly", dolly); f("uDark", p[DARK]); f("uBlur", p[BLUR]); f("uReveal", reveal); f("uTime", time); f("uOnly", l.aod == 1 ? 1 : 0);
+         f("uShade", l.shadow ? 1 : 0); f("uAng", (float) Math.toRadians(l.angle)); f("uAlpha", l.alpha);
+         boolean rest = l.ob >= 0 && !l.pack[Look.HOME].equals(t.id);
+-        i("uBack", rest ? l.ob : l.back); col("uB1", rest ? l.o1 : l.b1); col("uB2", rest ? l.o2 : l.b2); f("uFade", l.fade); i("uMat", l.material); i("uTone", l.tone); i("uFx", amt > .012f && p[DARK] < .99f ? l.fx : 0); f("uAmt", amt);
++        i("uBack", rest ? l.ob : l.back); col("uB1", rest ? l.o1 : l.b1); col("uB2", rest ? l.o2 : l.b2); f("uFade", l.fade); f("uFrost", l.frost); f("uTinge", l.tinge); i("uMat", l.material); i("uTone", l.tone); i("uFx", amt > .012f && p[DARK] < .99f ? l.fx : 0); f("uAmt", amt);
+         boolean on = withClock && p[CA] > .01f && art != null;
+         i("uClock", on ? 1 : 0);
+         // Neon and outline spill past the digits, so they need to know whether anything stands in front of the subject.
+diff --git a/app/src/main/java/app/bloom/walls/Photo.java b/app/src/main/java/app/bloom/walls/Photo.java
+index c8eafc4..9884bc8 100644
+--- a/app/src/main/java/app/bloom/walls/Photo.java
++++ b/app/src/main/java/app/bloom/walls/Photo.java
+@@ -56,6 +56,8 @@ public class Photo extends Activity {
+         note.setShadowLayer(14, 0, 1, 0xCC000000);
+         top.addView(title);
+         top.addView(note, Ui.top(note, 6));
++        top.addView(option("ai", "AI auto-fit"));
++        top.addView(option("depth", "Depth effect"));
+         top.setPadding(Ui.dp(24), Ui.dp(56), Ui.dp(24), 0);
+         root.addView(top, new FrameLayout.LayoutParams(-1, -2));
+         bar = Ui.row(this);
+@@ -128,6 +130,15 @@ public class Photo extends Activity {
+         } catch (Exception | OutOfMemoryError e) { android.util.Log.w("Bloom", "photo", e); return null; }
+     }
+ 
++    static boolean opt(android.content.Context c, String key) { return c.getSharedPreferences("own", 0).getBoolean(key, true); }
++
++    private View option(String key, String name) {
++        android.widget.CheckBox b = new android.widget.CheckBox(this);
++        b.setText(name); b.setTextColor(0xFFFFFFFF); b.setShadowLayer(14, 0, 1, 0xCC000000); b.setChecked(opt(this, key));
++        b.setOnCheckedChangeListener((v, on) -> { getSharedPreferences("own", 0).edit().putBoolean(key, on).apply(); if (key.equals("ai")) frame.set(frame.src); });
++        return b;
++    }
++
+     private void build() {
+         if (frame.src == null || working) return;
+         working = true;
+@@ -141,6 +152,7 @@ public class Photo extends Activity {
+         if (cutter != null) cutter.close();
+         cutter = new Cutter(this);
+         Bitmap in = Bitmap.createScaledBitmap(shot, 720, 1440, true);
++        final boolean deep = opt(this, "depth");
+         cutter.run(in, s -> note.setText(s), (mask, problem) -> {
+             if (problem != null) App.note("cutout: " + problem);
+             note.setText("Measuring how far everything is…");
+@@ -148,10 +160,10 @@ public class Photo extends Activity {
+                 String id = "u_" + Long.toString(System.currentTimeMillis(), 36);
+                 boolean ok = false;
+                 try {
+-                    float[] d = Layers.depth(getApplicationContext(), shot);
+-                    if (d == null) App.note("depth model did not run on this phone");
++                    float[] d = deep ? Layers.depth(getApplicationContext(), shot) : null;
++                    if (deep && d == null) App.note("depth model did not run on this phone");
+                     h.post(() -> { if (!gone) note.setText("Painting the scene behind…"); });
+-                    float[] m = mask != null ? Layers.scale(mask, 720, 1440, 1, Layers.MW, Layers.MH) : d != null ? Layers.byDepth(shot, d, -1) : new float[Layers.MW * Layers.MH];
++                    float[] m = !deep ? new float[Layers.MW * Layers.MH] : mask != null ? Layers.scale(mask, 720, 1440, 1, Layers.MW, Layers.MH) : d != null ? Layers.byDepth(shot, d, -1) : new float[Layers.MW * Layers.MH];
+                     ok = Layers.write(getApplicationContext(), id, shot, m, d != null ? d : Layers.flat());
+                 } catch (Throwable e) { android.util.Log.w("Bloom", "layers failed", e); }
+                 boolean good = ok;
+@@ -199,7 +211,7 @@ public class Photo extends Activity {
+ 
+         void set(Bitmap b) {
+             src = b;
+-            if (b != null && getWidth() > 0) { s = Math.max(getWidth() / (float) b.getWidth(), getHeight() * .8f / b.getHeight()); x = (getWidth() - b.getWidth() * s) / 2; y = getHeight() - b.getHeight() * s; fit(); }
++            if (b != null && getWidth() > 0) { s = Math.max(getWidth() / (float) b.getWidth(), getHeight() * (opt(Photo.this, "ai") ? .8f : 1f) / b.getHeight()); x = (getWidth() - b.getWidth() * s) / 2; y = getHeight() - b.getHeight() * s; fit(); }
+             invalidate();
+         }
+ 
+diff --git a/app/src/main/java/app/bloom/walls/Studio.java b/app/src/main/java/app/bloom/walls/Studio.java
+index 1eafbb7..f8e22ef 100644
+--- a/app/src/main/java/app/bloom/walls/Studio.java
++++ b/app/src/main/java/app/bloom/walls/Studio.java
+@@ -60,6 +60,7 @@ public class Studio extends Activity {
+         live.stage.scene(scene, false);
+         live.stage.look(k);
+         live.setOnTouchListener(new Hands());
++        root.addView(new Grip(), new FrameLayout.LayoutParams(-1, -1));
+ 
+         FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-2, -2);
+         q.setMargins(Ui.dp(14), Ui.dp(44), 0, 0);
+@@ -256,7 +257,11 @@ public class Studio extends Activity {
+     }
+ 
+     private void style() {
+-        chips("Digits made of", MATERIAL, k.material, v -> k.material = v);
++        chips("Digits made of", MATERIAL, k.material, v -> { k.material = v; h.post(this::fill); });
++        if (k.material == 1) {
++            slide("Glass blur", 0, 100, Math.round(k.frost * 100), v -> k.frost = v / 100f);
++            slide("Glass colour", 0, 100, Math.round(k.tinge * 100), v -> k.tinge = v / 100f);
++        }
+         slide("Opacity", 15, 100, Math.round(k.alpha * 100), v -> k.alpha = v / 100f);
+         slide("Fade at the bottom", 0, 100, Math.round(k.fade * 100), v -> k.fade = v / 100f);
+         toggle("Shadow", null, k.shadow, v -> k.shadow = v);
+@@ -391,6 +396,7 @@ public class Studio extends Activity {
+     }
+ 
+     private void lines() {
++        toggle("Only the clock", "No date or other text", k.above == 0 && k.below == 0, v -> { k.above = v ? 0 : 1; k.below = 0; h.post(this::fill); });
+         chips("Above the time", ClockArt.INFO, k.above, v -> k.above = v);
+         chips("Below the time", ClockArt.INFO, k.below, v -> k.below = v);
+         seg("Where they stand", new String[]{"Around", "Corners", "Right side", "Both above"}, k.place, v -> k.place = v);
+@@ -451,6 +457,36 @@ public class Studio extends Activity {
+     // ---------------------------------------------------------------- hands
+ 
+     /** One finger moves the clock when it starts on it and tilts the scene elsewhere; two resize it. */
++    /** A curved grip at the clock's lower right: drag across for width, down for height. */
++    private final class Grip extends View {
++        private final android.graphics.Paint p = new android.graphics.Paint(1);
++        private boolean held;
++        private float size, stretch, w0, h0;
++        Grip() { super(Studio.this); p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeCap(android.graphics.Paint.Cap.ROUND); p.setStrokeWidth(Ui.dp(5)); p.setColor(0xFFFFFFFF); p.setShadowLayer(8, 0, 1, 0xAA000000); setLayerType(LAYER_TYPE_SOFTWARE, null); }
++        private float gx() { float[] d = live.stage.digits(); return Math.min(getWidth() - Ui.dp(16), (d[0] + d[2]) * getWidth()); }
++        private float gy() { float[] d = live.stage.digits(); return (d[1] + d[3]) * getHeight(); }
++        @Override protected void onDraw(android.graphics.Canvas c) {
++            float x = gx(), y = gy(), r = Ui.dp(22);
++            c.drawArc(x - r, y - r, x + Ui.dp(6), y + Ui.dp(6), 10, 70, false, p);
++            postInvalidateDelayed(60);
++        }
++        @SuppressLint("ClickableViewAccessibility")
++        @Override public boolean onTouchEvent(MotionEvent e) {
++            float[] d = live.stage.digits();
++            int a = e.getActionMasked();
++            if (a == MotionEvent.ACTION_DOWN) {
++                held = Math.hypot(e.getX() - gx(), e.getY() - gy()) < Ui.dp(34);
++                size = k.size; stretch = k.stretch; w0 = Math.max(1, d[2] * getWidth()); h0 = Math.max(1, d[3] * getHeight());
++            } else if (a == MotionEvent.ACTION_MOVE && held) {
++                float sw = Math.max(Ui.dp(24), e.getX() - d[0] * getWidth()) / w0, sh = Math.max(Ui.dp(16), e.getY() - d[1] * getHeight()) / h0;
++                k.size = Math.max(.25f, Math.min(1.8f, size * sw));
++                k.stretch = Math.max(.6f, Math.min(4f, stretch * sh * size / k.size));
++                push();
++            }
++            return held;
++        }
++    }
++
+     private final class Hands implements View.OnTouchListener {
+         private float x, y;
+         private boolean on, two;
