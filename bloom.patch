@@ -208,7 +208,7 @@ index 55a0b46..62885d5 100644
          i("uClock", on ? 1 : 0);
          // Neon and outline spill past the digits, so they need to know whether anything stands in front of the subject.
 diff --git a/app/src/main/java/app/bloom/walls/Photo.java b/app/src/main/java/app/bloom/walls/Photo.java
-index c8eafc4..9884bc8 100644
+index c8eafc4..8189577 100644
 --- a/app/src/main/java/app/bloom/walls/Photo.java
 +++ b/app/src/main/java/app/bloom/walls/Photo.java
 @@ -56,6 +56,8 @@ public class Photo extends Activity {
@@ -263,7 +263,7 @@ index c8eafc4..9884bc8 100644
          void set(Bitmap b) {
              src = b;
 -            if (b != null && getWidth() > 0) { s = Math.max(getWidth() / (float) b.getWidth(), getHeight() * .8f / b.getHeight()); x = (getWidth() - b.getWidth() * s) / 2; y = getHeight() - b.getHeight() * s; fit(); }
-+            if (b != null && getWidth() > 0) { s = Math.max(getWidth() / (float) b.getWidth(), getHeight() * (opt(Photo.this, "ai") ? .8f : 1f) / b.getHeight()); x = (getWidth() - b.getWidth() * s) / 2; y = getHeight() - b.getHeight() * s; fit(); }
++            if (b != null && getWidth() > 0) { s = Math.max(getWidth() / (float) b.getWidth(), getHeight() * (opt(getContext(), "ai") ? .8f : 1f) / b.getHeight()); x = (getWidth() - b.getWidth() * s) / 2; y = getHeight() - b.getHeight() * s; fit(); }
              invalidate();
          }
  
